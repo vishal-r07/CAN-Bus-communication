@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DPSF-CAN Monitor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">CCP Final Project - 4th Semester</p>
+        <h1>DPSF-CAN Live Monitor</h1>
+        <p class="hero-text">
+          Live serial dashboard for the Blue Pill master node with simple monitoring and advanced CAN diagnostics.
+        </p>
+        <div class="project-meta">
+          <span>Vishal Meyyappan R</span>
+          <span>Arun Kumar P V</span>
+          <span>CIT Chennai Clg</span>
+          <span>BE. ECE (ACT)</span>
+        </div>
+      </div>
+
+      <div class="control-panel">
+        <div class="control-row">
+          <button id="connectBtn" class="btn btn-primary">Connect Serial</button>
+          <button id="demoBtn" class="btn btn-secondary">Load Demo</button>
+          <button id="clearBtn" class="btn btn-ghost">Clear</button>
+        </div>
+
+        <div class="control-row">
+          <label class="baud-picker" for="baudRate">Baud</label>
+          <select id="baudRate" class="baud-select">
+            <option value="115200" selected>115200</option>
+            <option value="9600">9600</option>
+            <option value="57600">57600</option>
+          </select>
+          <span id="statusHint" class="status-hint">Close Arduino Serial Monitor before connecting here.</span>
+        </div>
+
+        <div class="control-row">
+          <label class="toggle">
+            <input type="checkbox" id="modeToggle">
+            <span class="toggle-track"></span>
+            <span class="toggle-label">Advanced View</span>
+          </label>
+        </div>
+
+        <div class="status-grid">
+          <div class="status-card">
+            <span class="status-label">Connection</span>
+            <strong id="connectionState">Disconnected</strong>
+          </div>
+          <div class="status-card">
+            <span class="status-label">Monitor State</span>
+            <strong id="busHealth">Waiting</strong>
+          </div>
+          <div class="status-card">
+            <span class="status-label">Frames Seen</span>
+            <strong id="frameCount">0</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="quick-grid">
+        <article class="metric-card node-bluepill">
+          <p>Engine Node</p>
+          <h2 id="bluepillState">No Data</h2>
+          <span id="bluepillId">RPM: --</span>
+        </article>
+        <article class="metric-card node-nano">
+          <p>Chassis Node</p>
+          <h2 id="nanoState">No Data</h2>
+          <span id="nanoId">Brake: --</span>
+        </article>
+        <article class="metric-card node-anomaly">
+          <p>Critical Events</p>
+          <h2 id="anomalyCount">0</h2>
+          <span id="lastAnomaly">Last: none</span>
+        </article>
+        <article class="metric-card node-throughput">
+          <p>Latest Timestamp</p>
+          <h2 id="latestTimestamp">--</h2>
+          <span id="latestPayload">Telemetry: --</span>
+        </article>
+      </section>
+
+      <section id="easyView" class="panel-stack">
+        <div class="advanced-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Engine Telemetry</h3>
+              <p>Decoded from Blue Pill engine frames.</p>
+            </div>
+            <div id="engineTelemetry" class="telemetry-grid"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Chassis Telemetry</h3>
+              <p>Decoded from Nano chassis frames.</p>
+            </div>
+            <div id="chassisTelemetry" class="telemetry-grid"></div>
+          </article>
+        </div>
+
+        <article class="panel large-panel">
+          <div class="panel-head">
+            <h3>Live Activity</h3>
+            <p>Newest F1 bus events from the master node serial stream.</p>
+          </div>
+          <div id="activityFeed" class="activity-feed"></div>
+        </article>
+      </section>
+
+      <section id="advancedView" class="panel-stack hidden">
+        <div class="advanced-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Node Summary</h3>
+              <p>Latest state for engine and chassis telemetry.</p>
+            </div>
+            <div id="nodeSummary" class="summary-list"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h3>Priority Counters</h3>
+              <p>Distribution of CRITICAL, WARNING and NORMAL frames.</p>
+            </div>
+            <div id="priorityStats" class="stats-list"></div>
+          </article>
+        </div>
+
+        <article class="panel large-panel">
+          <div class="panel-head">
+            <h3>Raw Serial Console</h3>
+            <p>Every incoming line is preserved here for debugging and screenshots.</p>
+          </div>
+          <pre id="rawConsole" class="raw-console"></pre>
+        </article>
+
+        <article class="panel large-panel">
+          <div class="panel-head">
+            <h3>Frame Table</h3>
+            <p>Structured decode of the live serial log.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Priority</th>
+                  <th>System</th>
+                  <th>Primary Data</th>
+                  <th>Secondary Data</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="frameTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel-stack">
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Browser Setup</h3>
+            <p>Use Chrome or Edge. Open this site through a local server so Web Serial can access COM ports.</p>
+          </div>
+          <div class="setup-box">
+            <code>python -m http.server 8080</code>
+            <span>Then open <strong>http://localhost:8080</strong> and click <strong>Connect Serial</strong>.</span>
+          </div>
+          <div class="serial-notes">
+            <p>1. Upload code from Arduino IDE.</p>
+            <p>2. Close Serial Monitor and Serial Plotter completely.</p>
+            <p>3. Keep only this website connected to the COM port.</p>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
